@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="社務所レジ">
+<meta name="format-detection" content="telephone=no">
+<title>社務所レジ</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--ink:#22201d;--sub:#6a645c;--line:#d9d4cb;--bg:#f4f2ed;--card:#fff;--red:#b3311f;--red-d:#8f2415;--tint:#fbeeea;--green:#23683f;--warn:#fff1c9}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden}
+body{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;color:var(--ink);background:var(--bg);font-size:17px;line-height:1.5;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:46px;padding:6px 14px;touch-action:manipulation;cursor:pointer}
+button:active{background:#ebe7de}
+button:disabled{opacity:.4}
+button:focus-visible,input:focus-visible{outline:3px solid #3b78c4;outline-offset:1px}
+.pri{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+.pri:active{background:var(--red-d)}
+.danger{color:var(--red);border-color:var(--red)}
+input{font:inherit;color:inherit;border:1px solid #aaa397;border-radius:8px;background:#fff;height:46px;padding:0 10px;-webkit-user-select:text;user-select:text;min-width:0}
+input.n{text-align:right;font-variant-numeric:tabular-nums}
+.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+header{display:flex;align-items:center;gap:12px;padding:6px 14px;background:var(--card);border-bottom:1px solid var(--line);flex:none}
+#day{font-weight:700;font-size:20px;white-space:nowrap}
+nav{margin-left:auto;display:flex;gap:6px}
+nav button{border-color:transparent;min-width:76px}
+nav button[aria-current=page]{background:var(--ink);color:#fff}
+#bars div{padding:6px 14px;font-weight:700;background:var(--warn);border-bottom:1px solid #e2cd87}
+#bars .err{background:var(--red);color:#fff}
+main{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch}
+/* 会計 */
+.reg{display:grid;grid-template-columns:minmax(0,1fr) 384px;height:100%}
+.goods{padding:12px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));grid-auto-rows:minmax(118px,auto);gap:10px;align-content:start}
+.good{position:relative;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left;padding:14px;border-radius:10px;font-size:20px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+.good .p{font-size:19px;font-weight:400;color:var(--sub)}
+.good.on{border-color:var(--red);background:var(--tint)}
+.good .q{position:absolute;right:10px;bottom:8px;min-width:38px;padding:2px 8px;border-radius:19px;background:var(--red);color:#fff;font-size:21px;text-align:center}
+.pay{background:var(--card);border-left:1px solid var(--line);display:flex;flex-direction:column;padding:10px 12px;gap:8px;min-height:0}
+.lines{flex:1;min-height:104px;overflow:auto}
+.line{display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--line)}
+.line .nm{flex:1;min-width:0;line-height:1.3;font-size:16px;overflow-wrap:anywhere}
+.line button{width:46px;padding:0;font-size:22px}
+.line .q{width:30px;text-align:center;font-weight:700;font-size:20px}
+.line .num{width:72px}
+.empty{color:var(--sub);padding:20px 4px}
+.sum{display:flex;justify-content:space-between;align-items:baseline}
+.sum b{font-size:22px;font-variant-numeric:tabular-nums}
+.sum.big b{font-size:36px;line-height:1.15}
+.sum.chg b{font-size:28px;color:var(--green)}
+.sum.chg.short b{color:var(--red);font-size:22px}
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.quick button{padding:0;font-size:15px;font-weight:700}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.keys button{font-size:22px;padding:0}
+.keys .s{font-size:15px}
+.go{min-height:60px;font-size:22px}
+/* その他の画面 */
+.page{max-width:900px;margin:0 auto;padding:18px 16px 60px}
+h2{font-size:20px;margin:26px 0 8px}
+h2:first-child{margin-top:0}
+p{margin:6px 0}
+.sub{color:var(--sub);font-size:15px}
+table{border-collapse:collapse;width:100%;background:var(--card)}
+th,td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:middle}
+th{font-size:14px;color:var(--sub);font-weight:400}
+th.num{text-align:right}
+tr.t td{font-weight:700}
+tr.g td{font-weight:700;font-size:24px;border-top:2px solid var(--ink)}
+tr.void td:not(:last-child){text-decoration:line-through;color:#8d867c}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.den{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.den label{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.den span:first-child{flex:1;white-space:nowrap}
+.den input{width:76px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+.prod{display:grid;grid-template-columns:minmax(0,1fr) 120px 46px 46px 76px;gap:6px;margin-bottom:8px}
+.prod button{padding:0}
+.minus{color:var(--red)}
+#modal{position:fixed;inset:0;background:rgba(20,16,12,.55);display:none;align-items:center;justify-content:center;padding:20px;z-index:9}
+#modal.on{display:flex}
+#box{background:#fff;border-radius:12px;padding:26px;width:min(540px,100%);max-height:100%;overflow:auto}
+#box h2{margin:0 0 10px;font-size:23px}
+#box .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;justify-content:flex-end}
+#box .btns button{min-height:56px;font-size:18px}
+.huge{font-size:64px;font-weight:700;line-height:1.2;color:var(--green);font-variant-numeric:tabular-nums;margin:4px 0 10px}
+@media (max-width:760px){
+ body{font-size:16px}
+ header{flex-wrap:wrap;gap:4px}nav{margin:0;width:100%}nav button{flex:1;min-width:0;padding:4px}
+ .reg{display:block;height:auto}.pay{border-left:0;border-top:1px solid var(--line)}.lines{min-height:0}
+ .goods{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(92px,auto)}
+ .prod{grid-template-columns:minmax(0,1fr) 90px;}
+ th,td{padding:8px 5px}
+}
+</style>
+</head>
+<body>
+<header><span id="day"></span><nav id="nav"></nav></header>
+<div id="bars" role="status"></div>
+<main id="main"></main>
+<div id="modal"><div id="box" role="dialog" aria-modal="true"></div></div>
+<script src="calc.js"></script>
+<script>
+'use strict';
+const KEY = 'shamusho-regi', ARCHIVE = 'shamusho-regi-before-clear';
+const C = Calc, $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
+const yen = (n) => (n < 0 ? '−' : '') + '¥' + Math.abs(n).toLocaleString('ja-JP');
+const now = () => Date.now();
+let saveError = false, loadError = false, offlineReady = false;
+let view = 'reg', viewDay = null, dismissed = '';
+
+function load() {
+  let raw = null;
+  try {
+    raw = localStorage.getItem(KEY);
+    if (!raw) return C.newState();
+    const s = JSON.parse(raw);
+    if (s.v !== 1 || !Array.isArray(s.sales) || s.days.length !== 3) throw new Error('形式が違う');
+    return s;
+  } catch (e) {
+    loadError = true;
+    try { if (raw) localStorage.setItem(KEY + '-broken-' + now(), raw); } catch (_) {}
+    return C.newState();
+  }
+}
+let st = load();
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(st)); saveError = false; }
+  catch (e) { saveError = true; }
+  bars();
+}
+
+const standalone = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const isIOS = /iPad|iPhone/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+function bars() {
+  const b = [];
+  if (saveError) b.push('<div class="err">記録を保存できません。この端末での会計を止め、手書きの集計表に切り替えてください。</div>');
+  if (loadError) b.push('<div class="err">前の記録を読み込めませんでした。会計を始める前に、設定した人へ知らせてください。</div>');
+  if (isIOS && !standalone()) b.push('<div class="err">ホーム画面のアイコンから開いてください。ここで入力すると、記録が別になります。</div>');
+  if (st.mode === 'practice') b.push('<div>練習中です。本番の前に「設定」から「本番開始」を押してください。</div>');
+  $('#bars').innerHTML = b.join('');
+}
+
+function render() {
+  $('#day').textContent = C.DAYS[st.day];
+  $('#nav').innerHTML = [['reg', '会計'], ['hist', '履歴'], ['close', '締め'], ['set', '設定']]
+    .map(([k, t]) => `<button data-act="view" data-v="${k}" ${view === k ? 'aria-current="page"' : ''}>${t}</button>`).join('');
+  bars();
+  const m = $('#main'), top = m.scrollTop;
+  m.innerHTML = { reg: vReg, hist: vHist, close: vClose, set: vSet }[view]();
+  m.scrollTop = top;
+}
+
+function vReg() {
+  const lines = C.cartLines(st), total = C.linesTotal(lines), rec = st.received, short = rec < total;
+  const goods = st.products.map((p) => {
+    const q = st.cart[p.id] || 0;
+    return `<button class="good ${q ? 'on' : ''}" data-act="add" data-id="${p.id}"><span>${esc(p.name)}</span><span class="p">${yen(p.price)}</span>${q ? `<span class="q">${q}</span>` : ''}</button>`;
+  }).join('');
+  const cart = lines.map((l) => `<div class="line"><span class="nm">${esc(l.name)}</span>
+    <button data-act="dec" data-id="${l.pid}" aria-label="${esc(l.name)}を1つ減らす">−</button><span class="q">${l.qty}</span>
+    <button data-act="add" data-id="${l.pid}" aria-label="${esc(l.name)}を1つ増やす">＋</button><span class="num">${yen(l.price * l.qty)}</span></div>`).join('');
+  const key = (k, c = '') => `<button class="${c}" data-act="key" data-k="${k}">${k}</button>`;
+  return `<div class="reg"><section class="goods">${goods}</section><section class="pay">
+    <div class="lines">${cart || '<div class="empty">商品のボタンを押してください。</div>'}</div>
+    <div class="sum big"><span>合計</span><b id="total">${yen(total)}</b></div>
+    <div class="sum"><span>預かり</span><b id="recv">${yen(rec)}</b></div>
+    <div class="sum chg ${lines.length && short ? 'short' : ''}"><span>お釣り</span><b id="chg">${!lines.length ? '—' : short ? `あと ${yen(total - rec)}` : yen(rec - total)}</b></div>
+    <div class="quick"><button data-act="exact" ${lines.length ? '' : 'disabled'}>ちょうど</button>
+      ${[1000, 5000, 10000].map((n) => `<button data-act="bill" data-n="${n}">＋${n.toLocaleString()}</button>`).join('')}</div>
+    <div class="keys">${key(7)}${key(8)}${key(9)}<button class="s" data-act="back">1字消す</button>
+      ${key(4)}${key(5)}${key(6)}<button class="s" data-act="clrrec">預かり<br>を消す</button>
+      ${key(1)}${key(2)}${key(3)}<button class="s danger" data-act="clrall">全部<br>やめる</button>
+      ${key(0)}${key('00')}${key('000')}<span></span></div>
+    <button class="pri go" data-act="pay" ${lines.length && !short ? '' : 'disabled'}>会計を確定</button>
+  </section></div>`;
+}
+
+function vHist() {
+  const list = [...st.sales].reverse();
+  if (!list.length) return '<div class="page"><h2>履歴</h2><p class="empty">まだ会計がありません。</p></div>';
+  return `<div class="page"><h2>履歴</h2><p class="sub">新しい順です。取り消すと集計から自動で引かれます。記録は残り、元に戻せます。</p>
+  <table><thead><tr><th>番号</th><th>区分・時刻</th><th>内容</th><th class="num">合計</th><th></th></tr></thead><tbody>
+  ${list.map((s) => `<tr class="${s.voidedAt ? 'void' : ''}"><td>${s.id}</td><td>${C.DAYS[s.day]}<br>${C.fmtTime(s.at)}</td>
+    <td>${s.items.map((l) => `${esc(l.name)} × ${l.qty}`).join('<br>')}</td><td class="num">${yen(s.total)}</td>
+    <td class="num">${s.voidedAt ? `取消済 <button data-act="unvoid" data-id="${s.id}">戻す</button>` : `<button class="danger" data-act="void" data-id="${s.id}">取消</button>`}</td></tr>`).join('')}
+  </tbody></table></div>`;
+}
+
+const denInputs = (kind, counts, d) => `<div class="den">${C.DENOMS.map((n) => `<label><span>${C.denomName(n)}</span>
+  <input class="n" type="text" inputmode="numeric" maxlength="5" data-in="${kind}" data-d="${d}" data-n="${n}" value="${counts[n] ?? ''}"><span>枚</span></label>`).join('')}</div>`;
+
+function diffText(s) {
+  if (!s.counted) return '未入力';
+  return s.diff === 0 ? '差額なし' : `${yen(Math.abs(s.diff))} ${s.diff > 0 ? '多い' : '少ない'}`;
+}
+
+function vClose() {
+  const d = viewDay === null ? st.day : viewDay;
+  const all = d === 'all', s = C.summary(st, all ? null : d);
+  const seg = [...C.DAYS.map((n, i) => [i, n]), ['all', '3日間合計']]
+    .map(([k, n]) => `<button data-act="vday" data-v="${k}" aria-pressed="${k === d}">${n}</button>`).join('');
+  let h = `<div class="page"><div class="seg">${seg}</div>
+  <h2>${all ? '3日間合計' : C.DAYS[d]}の集計</h2>
+  ${!all && st.days[d].closedAt ? `<p class="sub">${C.fmtTime(st.days[d].closedAt)} に締めました。取消や訂正はこの日に反映されます。</p>` : ''}
+  <table><thead><tr><th>品名</th><th class="num">単価</th><th class="num">数</th><th class="num">金額</th></tr></thead><tbody>
+  ${s.rows.map((r) => `<tr><td>${esc(r.name)}</td><td class="num">${yen(r.price)}</td><td class="num">${r.qty}</td><td class="num">${yen(r.amount)}</td></tr>`).join('')}
+  <tr class="t"><td colspan="3">売上計（会計${s.count}件${s.voided ? `・ほか取消${s.voided}件` : ''}）</td><td class="num" data-out="sales">${yen(s.sales)}</td></tr>
+  <tr class="t"><td colspan="3">お賽銭計</td><td class="num">${yen(s.saisen)}</td></tr>
+  <tr class="g"><td colspan="3">総計</td><td class="num" data-out="grand">${yen(s.grand)}</td></tr></tbody></table>`;
+  if (all) {
+    h += `<h2>日別</h2><table><thead><tr><th>区分</th><th class="num">売上</th><th class="num">お賽銭</th><th class="num">総計</th><th class="num">現金の差額</th></tr></thead><tbody>
+    ${C.DAYS.map((n, i) => { const x = C.summary(st, i); return `<tr><td>${n}</td><td class="num">${yen(x.sales)}</td><td class="num">${yen(x.saisen)}</td><td class="num">${yen(x.grand)}</td><td class="num">${diffText(x)}</td></tr>`; }).join('')}</tbody></table>`;
+  } else {
+    const day = st.days[d];
+    h += `<h2>お賽銭を数える</h2><p class="sub">枚数を入れて「足す」を押します。何回かに分けて数えても合計されます。</p>
+    ${denInputs('saisen', st.saisenDraft, d)}
+    <div class="row"><b>この分 <span data-out="draft">${yen(C.denomTotal(st.saisenDraft))}</span></b><button class="pri" data-act="saisen" data-d="${d}">${C.DAYS[d]}のお賽銭に足す</button></div>
+    ${day.saisen.length ? `<table><tbody>${day.saisen.map((e, i) => `<tr class="${e.voidedAt ? 'void' : ''}"><td>${i + 1}回目</td><td>${C.fmtTime(e.at)}</td><td class="num">${yen(C.denomTotal(e.counts))}</td>
+      <td class="num">${e.voidedAt ? `取消済 <button data-act="sunvoid" data-d="${d}" data-i="${i}">戻す</button>` : `<button class="danger" data-act="svoid" data-d="${d}" data-i="${i}">取消</button>`}</td></tr>`).join('')}</tbody></table>` : ''}
+    <h2>手元の現金を確かめる</h2><p class="sub">お釣りの箱の現金を数えて入れます。お賽銭は混ぜないでください。</p>
+    <div class="row"><label>朝に用意した釣銭準備金 <input class="n" style="width:130px" type="text" inputmode="numeric" maxlength="7" data-in="float" data-d="${d}" value="${day.float || ''}" placeholder="0"> 円</label></div>
+    ${denInputs('till', day.till, d)}
+    <table style="margin-top:12px"><tbody><tr><td>あるはずの現金（準備金＋売上）</td><td class="num" data-out="expected">${yen(s.expected)}</td></tr>
+    <tr><td>手元の現金</td><td class="num" data-out="till">${s.counted ? yen(s.till) : '未入力'}</td></tr>
+    <tr class="t"><td>差額</td><td class="num" data-out="diff">${diffText(s)}</td></tr></tbody></table>`;
+    if (d === st.day) h += `<h2>日の切り替え</h2><div class="row">
+      ${st.day < 2 ? `<button class="pri" data-act="next">この日を締めて「${C.DAYS[st.day + 1]}」へ</button>` : '<span>最後の日です。</span>'}
+      ${st.day > 0 ? `<button data-act="prev">「${C.DAYS[st.day - 1]}」に戻す</button>` : ''}</div>`;
+  }
+  return h + `<h2>控えを残す</h2><p class="sub">3日間の明細と集計を書き出します。Excelで開けます。iPadの故障に備え、途中でも書き出してください。</p>
+  <div class="row"><button data-act="csv">CSVを書き出す</button></div></div>`;
+}
+
+function vSet() {
+  let hasArchive = false;
+  try { hasArchive = !!localStorage.getItem(ARCHIVE); } catch (_) {}
+  return `<div class="page"><h2>品目と価格</h2><p class="sub">変更はすぐ保存されます。すでに確定した会計の金額は変わりません。</p>
+  ${st.products.map((p, i) => `<div class="prod"><input data-in="pname" data-id="${p.id}" maxlength="30" aria-label="品名" value="${esc(p.name)}">
+    <input class="n" type="text" inputmode="numeric" maxlength="6" data-in="pprice" data-id="${p.id}" aria-label="価格" value="${p.price}">
+    <button data-act="up" data-i="${i}" ${i ? '' : 'disabled'} aria-label="上へ">↑</button><button data-act="down" data-i="${i}" ${i < st.products.length - 1 ? '' : 'disabled'} aria-label="下へ">↓</button>
+    <button class="danger" data-act="pdel" data-id="${p.id}">削除</button></div>`).join('')}
+  <div class="row"><button data-act="padd">品目を追加</button></div>
+  <h2>${st.mode === 'practice' ? '本番開始' : '記録を消す'}</h2>
+  ${st.mode === 'practice' ? '<p>練習で入れた会計とお賽銭を消し、集計を0円から始めます。品目と価格、釣銭準備金は残ります。</p><div class="row"><button class="pri" data-act="live">練習の記録を消して本番開始</button></div>'
+    : '<p>いまは本番です。3日間の集計が終わるまで押さないでください。</p><div class="row"><button class="danger" data-act="practice">記録を消して練習に戻る</button></div>'}
+  ${hasArchive ? '<div class="row"><button data-act="restore">直前に消した記録へ戻す</button></div>' : ''}
+  <h2>この端末の状態</h2><p>${offlineReady ? 'ネットなしで使えます。' : 'ネットなしで使う準備がまだできていません。ネットにつないで開き直してください。'}</p>
+  <p class="sub">記録はこの端末の中だけにあります。ホーム画面のアイコンを削除すると、記録も消えます。</p></div>`;
+}
+
+// 画面内の確認。ボタン: [文言, 処理, クラス]
+let modalFns = [];
+function modal(html, btns) {
+  modalFns = btns.map((b) => b[1]);
+  $('#box').innerHTML = html + `<div class="btns">${btns.map((b, i) => `<button class="${b[2] || ''}" data-act="modal" data-i="${i}">${b[0]}</button>`).join('')}</div>`;
+  $('#modal').classList.add('on');
+}
+const closeModal = () => $('#modal').classList.remove('on');
+const modalOpen = () => $('#modal').classList.contains('on');
+const NOP = () => {};
+
+// 実際の日付と区分・練習状態が合っているか。合わなければ尋ねて true を返す
+function checkDate() {
+  const e = C.expectedDay(new Date());
+  if (e === null || modalOpen()) return false;
+  const k = [st.mode, st.day, e].join();
+  if (k === dismissed) return false;
+  if (st.mode === 'practice') {
+    modal('<h2>まだ練習中です</h2><p>このまま会計すると練習として記録されます。本番を始めますか？</p><p>練習の記録は消えます。</p>',
+      [['練習を続ける', () => { dismissed = k; }], ['本番を始める', () => { startLive(); }, 'pri']]);
+    return true;
+  }
+  if (e > st.day) {
+    modal(`<h2>日が変わっています</h2><p>いまの区分は「${C.DAYS[st.day]}」です。締めて「${C.DAYS[e]}」に切り替えますか？</p><p class="sub">前の日のお賽銭や現金は、切り替えた後でも「締め」から入れられます。</p>`,
+      [['このまま続ける', () => { dismissed = k; }], [`「${C.DAYS[e]}」に切り替える`, () => { while (st.day < e) C.closeDay(st, now()); viewDay = null; save(); render(); }, 'pri']]);
+    return true;
+  }
+  if (e < st.day) {
+    modal(`<h2>区分が先に進んでいます</h2><p>いまの区分は「${C.DAYS[st.day]}」ですが、今日は「${C.DAYS[e]}」の日です。戻しますか？</p>`,
+      [['このまま続ける', () => { dismissed = k; }], [`「${C.DAYS[e]}」に戻す`, () => { while (st.day > e) C.reopenPrevDay(st); viewDay = null; save(); render(); }, 'pri']]);
+    return true;
+  }
+  return false;
+}
+
+function archive() {
+  try { localStorage.setItem(ARCHIVE, JSON.stringify(st)); return true; }
+  catch (e) { modal('<h2>控えを保存できません</h2><p>記録は消していません。</p>', [['閉じる', NOP]]); return false; }
+}
+function startLive() {
+  if (!archive()) return;
+  st = C.clearRecords(st, 'live');
+  view = 'reg'; viewDay = null; save(); render();
+}
+
+async function exportCsv() {
+  const t = new Date(), p = (n) => String(n).padStart(2, '0');
+  const stamp = `${t.getFullYear()}${p(t.getMonth() + 1)}${p(t.getDate())}-${p(t.getHours())}${p(t.getMinutes())}`;
+  const files = [['集計', C.summaryCsv(st)], ['明細', C.detailCsv(st)]]
+    .map(([n, s]) => new File([s], `社務所レジ_${n}_${stamp}.csv`, { type: 'text/csv' }));
+  if (isIOS && navigator.canShare && navigator.canShare({ files })) {
+    try { await navigator.share({ files }); }
+    catch (e) { if (e.name !== 'AbortError') modal('<h2>書き出せませんでした</h2><p>代わりに、この締め画面を撮影して残してください。</p>', [['閉じる', NOP]]); }
+    return;
+  }
+  for (const f of files) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(f); a.download = f.name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }
+}
+
+const setRec = (n) => { if (n <= 9999999) st.received = n; };
+const move = (i, j) => { const a = st.products; [a[i], a[j]] = [a[j], a[i]]; };
+const ACT = {
+  view(d) { view = d.v; viewDay = null; $('#main').scrollTop = 0; if (view === 'reg') checkDate(); },
+  add(d) { C.addToCart(st, +d.id, 1); },
+  dec(d) { C.addToCart(st, +d.id, -1); },
+  key(d) { setRec(Number(String(st.received) + d.k)); },
+  back() { st.received = Math.floor(st.received / 10); },
+  clrrec() { st.received = 0; },
+  clrall() { st.cart = {}; st.received = 0; },
+  bill(d) { setRec(st.received + +d.n); },
+  exact() { st.received = C.linesTotal(C.cartLines(st)); },
+  pay() {
+    if (checkDate()) return;
+    const r = C.checkout(st, now());
+    if (r.error) return modal(`<h2>${r.error}</h2>`, [['閉じる', NOP]]);
+    save();
+    if (saveError) return modal('<h2>この会計は保存できていません</h2><p>会計を止め、この1件から手書きの集計表に記入してください。</p>', [['閉じる', NOP]]);
+    const s = r.sale;
+    modal(`<h2>お釣り</h2><div class="huge">${yen(s.change)}</div><p>合計 ${yen(s.total)}　預かり ${yen(s.received)}</p>`, [['次の会計へ', NOP, 'pri']]);
+  },
+  void(d) {
+    const s = st.sales.find((x) => x.id === +d.id);
+    modal(`<h2>${s.id}番の会計を取り消しますか？</h2><p>${s.items.map((l) => `${esc(l.name)} × ${l.qty}`).join('、')}</p><p>返金する額は <b>${yen(s.total)}</b> です。</p>`,
+      [['やめる', NOP], ['取り消す', () => { C.setVoid(st, s.id, now()); save(); render(); }, 'pri']]);
+  },
+  unvoid(d) { C.setVoid(st, +d.id, null); },
+  vday(d) { viewDay = d.v === 'all' ? 'all' : +d.v; $('#main').scrollTop = 0; },
+  saisen(d) {
+    if (!C.denomTotal(st.saisenDraft)) return;
+    st.days[+d.d].saisen.push({ at: now(), counts: st.saisenDraft, voidedAt: null });
+    st.saisenDraft = {};
+  },
+  svoid(d) { st.days[+d.d].saisen[+d.i].voidedAt = now(); },
+  sunvoid(d) { st.days[+d.d].saisen[+d.i].voidedAt = null; },
+  next() {
+    const s = C.summary(st, st.day), warn = [];
+    if (!s.saisen) warn.push('お賽銭が入っていません。');
+    if (!s.counted) warn.push('手元の現金が入っていません。');
+    modal(`<h2>「${C.DAYS[st.day]}」を締めますか？</h2><p>総計 <b>${yen(s.grand)}</b></p>${warn.map((w) => `<p>${w}</p>`).join('')}<p class="sub">これからの会計は「${C.DAYS[st.day + 1]}」に入ります。締めた後も訂正できます。</p>`,
+      [['やめる', NOP], ['締めて次の日へ', () => { C.closeDay(st, now()); viewDay = null; save(); render(); checkDate(); }, 'pri']]);
+  },
+  prev() {
+    modal(`<h2>「${C.DAYS[st.day - 1]}」に戻しますか？</h2><p>これからの会計が「${C.DAYS[st.day - 1]}」に入ります。記録は消えません。</p>`,
+      [['やめる', NOP], ['戻す', () => { C.reopenPrevDay(st); viewDay = null; save(); render(); }, 'pri']]);
+  },
+  csv() { exportCsv(); },
+  up(d) { move(+d.i, +d.i - 1); },
+  down(d) { move(+d.i, +d.i + 1); },
+  padd() { st.products.push({ id: st.nextPid++, name: '新しい品目', price: 1000 }); },
+  pdel(d) {
+    const p = st.products.find((x) => x.id === +d.id);
+    if (st.products.length === 1) return;
+    modal(`<h2>「${esc(p.name)}」を削除しますか？</h2><p>会計画面から消えます。これまでの売上は集計に残ります。</p>`,
+      [['やめる', NOP], ['削除する', () => { st.products = st.products.filter((x) => x !== p); delete st.cart[p.id]; save(); render(); }, 'pri']]);
+  },
+  live() {
+    modal('<h2>本番を始めますか？</h2><p>練習の会計とお賽銭を消し、0円から始めます。</p>', [['やめる', NOP], ['本番開始', startLive, 'pri']]);
+  },
+  practice() {
+    const s = C.summary(st, null);
+    modal(`<h2>本番の記録を消しますか？</h2><p>会計${s.count}件、総計 <b>${yen(s.grand)}</b> が集計から消えます。先に「締め」からCSVを書き出してください。</p>`,
+      [['やめる', NOP, 'pri'], ['消して練習に戻る', () => { if (!archive()) return; st = C.clearRecords(st, 'practice'); save(); render(); }, 'danger']]);
+  },
+  restore() {
+    let old;
+    try { old = JSON.parse(localStorage.getItem(ARCHIVE)); } catch (_) { return; }
+    const s = C.summary(old, null);
+    modal(`<h2>直前に消した記録へ戻しますか？</h2><p>戻す記録は会計${s.count}件、総計 <b>${yen(s.grand)}</b>（${old.mode === 'live' ? '本番' : '練習'}）です。いまの記録と入れ替わります。</p>`,
+      [['やめる', NOP], ['入れ替える', () => { if (!archive()) return; st = old; save(); render(); }, 'pri']]);
+  },
+};
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-act]');
+  if (!b || b.disabled) return;
+  if (b.dataset.act === 'modal') { const f = modalFns[+b.dataset.i]; closeModal(); f(); return; }
+  if (modalOpen()) return;
+  ACT[b.dataset.act](b.dataset);
+  save(); render();
+});
+
+const toInt = (v) => { const s = v.normalize('NFKC').replace(/[^0-9]/g, ''); return s === '' ? null : Number(s); };
+document.addEventListener('input', (ev) => {
+  const el = ev.target, d = el.dataset, v = toInt(el.value);
+  if (!d.in || ev.isComposing) return;
+  if (d.in === 'saisen' || d.in === 'till') {
+    const c = d.in === 'till' ? st.days[+d.d].till : st.saisenDraft;
+    if (v === null) delete c[d.n]; else c[d.n] = v;
+  } else if (d.in === 'float') st.days[+d.d].float = v || 0;
+  else {
+    const p = st.products.find((x) => x.id === +d.id);
+    if (d.in === 'pname' && el.value.trim()) p.name = el.value.trim();
+    if (d.in === 'pprice' && v > 0) p.price = v;
+  }
+  save();
+  if (view === 'close' && viewDay !== 'all') {
+    const s = C.summary(st, viewDay === null ? st.day : viewDay), out = (k, t) => { $(`[data-out=${k}]`).textContent = t; };
+    out('draft', yen(C.denomTotal(st.saisenDraft))); out('expected', yen(s.expected));
+    out('till', s.counted ? yen(s.till) : '未入力'); out('diff', diffText(s));
+  }
+});
+document.addEventListener('compositionend', (ev) => ev.target.dispatchEvent(new Event('input', { bubbles: true })));
+// 空欄や不正な値のまま離れたら、保存されている値に戻す
+document.addEventListener('change', (ev) => {
+  const d = ev.target.dataset;
+  if (d.in === 'pname' || d.in === 'pprice') {
+    const p = st.products.find((x) => x.id === +d.id);
+    if (p) ev.target.value = d.in === 'pname' ? p.name : p.price;
+  }
+});
+
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDate(); });
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(NOP);
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(NOP);
+  navigator.serviceWorker.ready.then(() => { offlineReady = true; if (view === 'set') render(); });
+}
+save(); render(); checkDate();
+</script>
+</body>
+</html>
