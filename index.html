@@ -36,19 +36,20 @@ nav button[aria-current=page]{background:var(--ink);color:#fff}
 #bars .err{background:var(--red);color:#fff}
 main{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch}
 /* 会計 */
-.reg{display:grid;grid-template-columns:minmax(0,1fr) 384px;height:100%}
-.goods{padding:12px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));grid-auto-rows:minmax(118px,auto);gap:10px;align-content:start}
-.good{position:relative;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left;padding:14px;border-radius:10px;font-size:20px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+.reg{display:grid;grid-template-columns:minmax(0,1fr) 360px;height:100%}
+.left{display:flex;flex-direction:column;min-height:0}
+.goods{flex:none;padding:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(152px,1fr));grid-auto-rows:minmax(104px,auto);gap:10px;align-content:start}
+.good{position:relative;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left;padding:10px 12px;border-radius:10px;font-size:19px;text-wrap:balance;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
 .good .p{font-size:19px;font-weight:400;color:var(--sub)}
 .good.on{border-color:var(--red);background:var(--tint)}
 .good .q{position:absolute;right:10px;bottom:8px;min-width:38px;padding:2px 8px;border-radius:19px;background:var(--red);color:#fff;font-size:21px;text-align:center}
-.pay{background:var(--card);border-left:1px solid var(--line);display:flex;flex-direction:column;padding:10px 12px;gap:8px;min-height:0}
-.lines{flex:1;min-height:104px;overflow:auto}
-.line{display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--line)}
-.line .nm{flex:1;min-width:0;line-height:1.3;font-size:16px;overflow-wrap:anywhere}
-.line button{width:46px;padding:0;font-size:22px}
-.line .q{width:30px;text-align:center;font-weight:700;font-size:20px}
-.line .num{width:72px}
+.pay{background:var(--card);border-left:1px solid var(--line);display:flex;flex-direction:column;padding:10px 12px;gap:8px;min-height:0;overflow:auto}
+.lines{flex:1;min-height:0;overflow:auto;background:var(--card);border-top:1px solid var(--line);padding:4px 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));column-gap:20px;align-content:start}
+.line{display:flex;align-items:center;gap:4px;padding:3px 0;min-height:52px;border-bottom:1px solid var(--line)}
+.line .nm{flex:1;min-width:0;line-height:1.25;font-size:15px;overflow-wrap:anywhere;text-wrap:balance}
+.line button{width:44px;min-height:44px;padding:0;font-size:22px}
+.line .q{width:28px;text-align:center;font-weight:700;font-size:20px}
+.line .num{width:68px;font-size:16px}
 .empty{color:var(--sub);padding:20px 4px}
 .sum{display:flex;justify-content:space-between;align-items:baseline}
 .sum b{font-size:22px;font-variant-numeric:tabular-nums}
@@ -56,11 +57,11 @@ main{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch}
 .sum.chg b{font-size:28px;color:var(--green)}
 .sum.chg.short b{color:var(--red);font-size:22px}
 .quick{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.quick button{padding:0;font-size:15px;font-weight:700}
-.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.quick button{padding:0;font-size:14px;font-weight:700}
+.keys{flex:1;max-height:320px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .keys button{font-size:22px;padding:0}
 .keys .s{font-size:15px}
-.go{min-height:60px;font-size:22px}
+.go{min-height:60px;margin-top:auto;font-size:22px}
 /* その他の画面 */
 .page{max-width:900px;margin:0 auto;padding:18px 16px 60px}
 h2{font-size:20px;margin:26px 0 8px}
@@ -91,10 +92,10 @@ tr.void td:not(:last-child){text-decoration:line-through;color:#8d867c}
 #box .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;justify-content:flex-end}
 #box .btns button{min-height:56px;font-size:18px}
 .huge{font-size:64px;font-weight:700;line-height:1.2;color:var(--green);font-variant-numeric:tabular-nums;margin:4px 0 10px}
-@media (max-width:760px){
+@media (max-width:700px){
  body{font-size:16px}
  header{flex-wrap:wrap;gap:4px}nav{margin:0;width:100%}nav button{flex:1;min-width:0;padding:4px}
- .reg{display:block;height:auto}.pay{border-left:0;border-top:1px solid var(--line)}.lines{min-height:0}
+ .reg{display:block;height:auto}.pay{border-left:0;border-top:1px solid var(--line)}.keys{max-height:none}
  .goods{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(92px,auto)}
  .prod{grid-template-columns:minmax(0,1fr) 90px;}
  th,td{padding:8px 5px}
@@ -170,8 +171,8 @@ function vReg() {
     <button data-act="dec" data-id="${l.pid}" aria-label="${esc(l.name)}を1つ減らす">−</button><span class="q">${l.qty}</span>
     <button data-act="add" data-id="${l.pid}" aria-label="${esc(l.name)}を1つ増やす">＋</button><span class="num">${yen(l.price * l.qty)}</span></div>`).join('');
   const key = (k, c = '') => `<button class="${c}" data-act="key" data-k="${k}">${k}</button>`;
-  return `<div class="reg"><section class="goods">${goods}</section><section class="pay">
-    <div class="lines">${cart || '<div class="empty">商品のボタンを押してください。</div>'}</div>
+  return `<div class="reg"><div class="left"><section class="goods">${goods}</section>
+    <section class="lines" aria-label="選んだ商品">${cart || '<div class="empty">商品のボタンを押してください。</div>'}</section></div><section class="pay">
     <div class="sum big"><span>合計</span><b id="total">${yen(total)}</b></div>
     <div class="sum"><span>預かり</span><b id="recv">${yen(rec)}</b></div>
     <div class="sum chg ${lines.length && short ? 'short' : ''}"><span>お釣り</span><b id="chg">${!lines.length ? '—' : short ? `あと ${yen(total - rec)}` : yen(rec - total)}</b></div>
