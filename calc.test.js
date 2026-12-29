@@ -67,6 +67,28 @@ test('賽銭は複数回を足し、取消した分は除く。現金差額に�
   assert.equal(s.expected, 20800);
   assert.equal(s.diff, -100);
 });
+test('おみくじは賽銭と別に集計し、総計とCSVに入り、現金差額には混ざらない', () => {
+  const st = C.newState();
+  sell(st, { 1: 1 }, 800);
+  st.days[0].saisen.push({ at: T, counts: { 100: 1 }, voidedAt: null });
+  st.days[0].omikuji.push({ at: T, counts: { 100: 12 }, voidedAt: null });
+  st.days[1].omikuji.push({ at: T, counts: { 500: 1 }, voidedAt: T });
+  const s = C.summary(st, null);
+  assert.deepEqual([s.saisen, s.omikuji, s.grand], [100, 1200, 2100]);
+  assert.equal(C.summary(st, 0).expected, 800);
+  assert.match(C.summaryCsv(st), /3日間合計,おみくじ計,,,1200/);
+  assert.match(C.detailCsv(st), /おみくじ,1,.*,100円玉,100,12,1200/);
+  assert.deepEqual(C.clearRecords(st, 'live').days[0].omikuji, []);
+});
+test('おみくじ欄がない頃の記録も読める', () => {
+  const st = C.newState();
+  delete st.omikujiDraft;
+  st.days.forEach((d) => delete d.omikuji);
+  st.days[0].saisen.push({ at: T, counts: { 100: 1 }, voidedAt: null });
+  C.upgrade(st);
+  assert.deepEqual(st.omikujiDraft, {});
+  assert.equal(C.summary(st, null).grand, 100);
+});
 test('大晦日と元日は同じ区分、日の切り替えは手動', () => {
   const st = C.newState();
   sell(st, { 1: 1 }, 800, T);

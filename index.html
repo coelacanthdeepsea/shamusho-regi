@@ -125,7 +125,7 @@ function load() {
     if (!raw) return C.newState();
     const s = JSON.parse(raw);
     if (s.v !== 1 || !Array.isArray(s.sales) || s.days.length !== 3) throw new Error('形式が違う');
-    return s;
+    return C.upgrade(s);
   } catch (e) {
     loadError = true;
     try { if (raw) localStorage.setItem(KEY + '-broken-' + now(), raw); } catch (_) {}
@@ -205,6 +205,16 @@ function diffText(s) {
   return s.diff === 0 ? '差額なし' : `${yen(Math.abs(s.diff))} ${s.diff > 0 ? '多い' : '少ない'}`;
 }
 
+// お賽銭・おみくじの「数える」欄
+function vBox(k, label, d) {
+  const list = st.days[d][k], draft = st[`${k}Draft`];
+  return `<h2>${label}を数える</h2><p class="sub">枚数を入れて「足す」を押します。何回かに分けて数えても合計されます。</p>
+  ${denInputs(k, draft, d)}
+  <div class="row"><b>この分 <span data-out="draft-${k}">${yen(C.denomTotal(draft))}</span></b><button class="pri" data-act="offer" data-kind="${k}" data-d="${d}">${C.DAYS[d]}の${label}に足す</button></div>
+  ${list.length ? `<table><tbody>${list.map((e, i) => `<tr class="${e.voidedAt ? 'void' : ''}"><td>${i + 1}回目</td><td>${C.fmtTime(e.at)}</td><td class="num">${yen(C.denomTotal(e.counts))}</td>
+    <td class="num">${e.voidedAt ? `取消済 <button data-act="ounvoid" data-kind="${k}" data-d="${d}" data-i="${i}">戻す</button>` : `<button class="danger" data-act="ovoid" data-kind="${k}" data-d="${d}" data-i="${i}">取消</button>`}</td></tr>`).join('')}</tbody></table>` : ''}`;
+}
+
 function vClose() {
   const d = viewDay === null ? st.day : viewDay;
   const all = d === 'all', s = C.summary(st, all ? null : d);
@@ -216,19 +226,15 @@ function vClose() {
   <table><thead><tr><th>品名</th><th class="num">単価</th><th class="num">数</th><th class="num">金額</th></tr></thead><tbody>
   ${s.rows.map((r) => `<tr><td>${esc(r.name)}</td><td class="num">${yen(r.price)}</td><td class="num">${r.qty}</td><td class="num">${yen(r.amount)}</td></tr>`).join('')}
   <tr class="t"><td colspan="3">売上計（会計${s.count}件${s.voided ? `・ほか取消${s.voided}件` : ''}）</td><td class="num" data-out="sales">${yen(s.sales)}</td></tr>
-  <tr class="t"><td colspan="3">お賽銭計</td><td class="num">${yen(s.saisen)}</td></tr>
+  ${C.BOXES.map(([k, label]) => `<tr class="t"><td colspan="3">${label}計</td><td class="num" data-out="${k}">${yen(s[k])}</td></tr>`).join('')}
   <tr class="g"><td colspan="3">総計</td><td class="num" data-out="grand">${yen(s.grand)}</td></tr></tbody></table>`;
   if (all) {
-    h += `<h2>日別</h2><table><thead><tr><th>区分</th><th class="num">売上</th><th class="num">お賽銭</th><th class="num">総計</th><th class="num">現金の差額</th></tr></thead><tbody>
-    ${C.DAYS.map((n, i) => { const x = C.summary(st, i); return `<tr><td>${n}</td><td class="num">${yen(x.sales)}</td><td class="num">${yen(x.saisen)}</td><td class="num">${yen(x.grand)}</td><td class="num">${diffText(x)}</td></tr>`; }).join('')}</tbody></table>`;
+    h += `<h2>日別</h2><table><thead><tr><th>区分</th><th class="num">売上</th><th class="num">お賽銭</th><th class="num">おみくじ</th><th class="num">総計</th><th class="num">現金の差額</th></tr></thead><tbody>
+    ${C.DAYS.map((n, i) => { const x = C.summary(st, i); return `<tr><td>${n}</td><td class="num">${yen(x.sales)}</td><td class="num">${yen(x.saisen)}</td><td class="num">${yen(x.omikuji)}</td><td class="num">${yen(x.grand)}</td><td class="num">${diffText(x)}</td></tr>`; }).join('')}</tbody></table>`;
   } else {
     const day = st.days[d];
-    h += `<h2>お賽銭を数える</h2><p class="sub">枚数を入れて「足す」を押します。何回かに分けて数えても合計されます。</p>
-    ${denInputs('saisen', st.saisenDraft, d)}
-    <div class="row"><b>この分 <span data-out="draft">${yen(C.denomTotal(st.saisenDraft))}</span></b><button class="pri" data-act="saisen" data-d="${d}">${C.DAYS[d]}のお賽銭に足す</button></div>
-    ${day.saisen.length ? `<table><tbody>${day.saisen.map((e, i) => `<tr class="${e.voidedAt ? 'void' : ''}"><td>${i + 1}回目</td><td>${C.fmtTime(e.at)}</td><td class="num">${yen(C.denomTotal(e.counts))}</td>
-      <td class="num">${e.voidedAt ? `取消済 <button data-act="sunvoid" data-d="${d}" data-i="${i}">戻す</button>` : `<button class="danger" data-act="svoid" data-d="${d}" data-i="${i}">取消</button>`}</td></tr>`).join('')}</tbody></table>` : ''}
-    <h2>手元の現金を確かめる</h2><p class="sub">お釣りの箱の現金を数えて入れます。お賽銭は混ぜないでください。</p>
+    h += `${C.BOXES.map(([k, label]) => vBox(k, label, d)).join('')}
+    <h2>手元の現金を確かめる</h2><p class="sub">お釣りの箱の現金を数えて入れます。お賽銭とおみくじの代金は混ぜないでください。</p>
     <div class="row"><label>朝に用意した釣銭準備金 <input class="n" style="width:130px" type="text" inputmode="numeric" maxlength="7" data-in="float" data-d="${d}" value="${day.float || ''}" placeholder="0"> 円</label></div>
     ${denInputs('till', day.till, d)}
     <table style="margin-top:12px"><tbody><tr><td>あるはずの現金（準備金＋売上）</td><td class="num" data-out="expected">${yen(s.expected)}</td></tr>
@@ -252,7 +258,7 @@ function vSet() {
     <button class="danger" data-act="pdel" data-id="${p.id}">削除</button></div>`).join('')}
   <div class="row"><button data-act="padd">品目を追加</button></div>
   <h2>${st.mode === 'practice' ? '本番開始' : '記録を消す'}</h2>
-  ${st.mode === 'practice' ? '<p>練習で入れた会計とお賽銭を消し、集計を0円から始めます。品目と価格、釣銭準備金は残ります。</p><div class="row"><button class="pri" data-act="live">練習の記録を消して本番開始</button></div>'
+  ${st.mode === 'practice' ? '<p>練習で入れた会計・お賽銭・おみくじを消し、集計を0円から始めます。品目と価格、釣銭準備金は残ります。</p><div class="row"><button class="pri" data-act="live">練習の記録を消して本番開始</button></div>'
     : '<p>いまは本番です。3日間の集計が終わるまで押さないでください。</p><div class="row"><button class="danger" data-act="practice">記録を消して練習に戻る</button></div>'}
   ${hasArchive ? '<div class="row"><button data-act="restore">直前に消した記録へ戻す</button></div>' : ''}
   <h2>この端末の状態</h2><p>${offlineReady ? 'ネットなしで使えます。' : 'ネットなしで使う準備がまだできていません。ネットにつないで開き直してください。'}</p>
@@ -282,7 +288,7 @@ function checkDate() {
     return true;
   }
   if (e > st.day) {
-    modal(`<h2>日が変わっています</h2><p>いまの区分は「${C.DAYS[st.day]}」です。締めて「${C.DAYS[e]}」に切り替えますか？</p><p class="sub">前の日のお賽銭や現金は、切り替えた後でも「締め」から入れられます。</p>`,
+    modal(`<h2>日が変わっています</h2><p>いまの区分は「${C.DAYS[st.day]}」です。締めて「${C.DAYS[e]}」に切り替えますか？</p><p class="sub">前の日のお賽銭・おみくじ・現金は、切り替えた後でも「締め」から入れられます。</p>`,
       [['このまま続ける', () => { dismissed = k; }], [`「${C.DAYS[e]}」に切り替える`, () => { while (st.day < e) C.closeDay(st, now()); viewDay = null; save(); render(); }, 'pri']]);
     return true;
   }
@@ -350,16 +356,17 @@ const ACT = {
   },
   unvoid(d) { C.setVoid(st, +d.id, null); },
   vday(d) { viewDay = d.v === 'all' ? 'all' : +d.v; $('#main').scrollTop = 0; },
-  saisen(d) {
-    if (!C.denomTotal(st.saisenDraft)) return;
-    st.days[+d.d].saisen.push({ at: now(), counts: st.saisenDraft, voidedAt: null });
-    st.saisenDraft = {};
+  offer(d) {
+    const draft = `${d.kind}Draft`;
+    if (!C.denomTotal(st[draft])) return;
+    st.days[+d.d][d.kind].push({ at: now(), counts: st[draft], voidedAt: null });
+    st[draft] = {};
   },
-  svoid(d) { st.days[+d.d].saisen[+d.i].voidedAt = now(); },
-  sunvoid(d) { st.days[+d.d].saisen[+d.i].voidedAt = null; },
+  ovoid(d) { st.days[+d.d][d.kind][+d.i].voidedAt = now(); },
+  ounvoid(d) { st.days[+d.d][d.kind][+d.i].voidedAt = null; },
   next() {
     const s = C.summary(st, st.day), warn = [];
-    if (!s.saisen) warn.push('お賽銭が入っていません。');
+    for (const [k, label] of C.BOXES) if (!s[k]) warn.push(`${label}が入っていません。`);
     if (!s.counted) warn.push('手元の現金が入っていません。');
     modal(`<h2>「${C.DAYS[st.day]}」を締めますか？</h2><p>総計 <b>${yen(s.grand)}</b></p>${warn.map((w) => `<p>${w}</p>`).join('')}<p class="sub">これからの会計は「${C.DAYS[st.day + 1]}」に入ります。締めた後も訂正できます。</p>`,
       [['やめる', NOP], ['締めて次の日へ', () => { C.closeDay(st, now()); viewDay = null; save(); render(); checkDate(); }, 'pri']]);
@@ -379,7 +386,7 @@ const ACT = {
       [['やめる', NOP], ['削除する', () => { st.products = st.products.filter((x) => x !== p); delete st.cart[p.id]; save(); render(); }, 'pri']]);
   },
   live() {
-    modal('<h2>本番を始めますか？</h2><p>練習の会計とお賽銭を消し、0円から始めます。</p>', [['やめる', NOP], ['本番開始', startLive, 'pri']]);
+    modal('<h2>本番を始めますか？</h2><p>練習の会計・お賽銭・おみくじを消し、0円から始めます。</p>', [['やめる', NOP], ['本番開始', startLive, 'pri']]);
   },
   practice() {
     const s = C.summary(st, null);
@@ -388,7 +395,7 @@ const ACT = {
   },
   restore() {
     let old;
-    try { old = JSON.parse(localStorage.getItem(ARCHIVE)); } catch (_) { return; }
+    try { old = C.upgrade(JSON.parse(localStorage.getItem(ARCHIVE))); } catch (_) { return; }
     const s = C.summary(old, null);
     modal(`<h2>直前に消した記録へ戻しますか？</h2><p>戻す記録は会計${s.count}件、総計 <b>${yen(s.grand)}</b>（${old.mode === 'live' ? '本番' : '練習'}）です。いまの記録と入れ替わります。</p>`,
       [['やめる', NOP], ['入れ替える', () => { if (!archive()) return; st = old; save(); render(); }, 'pri']]);
@@ -407,8 +414,8 @@ const toInt = (v) => { const s = v.normalize('NFKC').replace(/[^0-9]/g, ''); ret
 document.addEventListener('input', (ev) => {
   const el = ev.target, d = el.dataset, v = toInt(el.value);
   if (!d.in || ev.isComposing) return;
-  if (d.in === 'saisen' || d.in === 'till') {
-    const c = d.in === 'till' ? st.days[+d.d].till : st.saisenDraft;
+  if (d.in === 'till' || C.BOXES.some(([k]) => k === d.in)) {
+    const c = d.in === 'till' ? st.days[+d.d].till : st[`${d.in}Draft`];
     if (v === null) delete c[d.n]; else c[d.n] = v;
   } else if (d.in === 'float') st.days[+d.d].float = v || 0;
   else {
@@ -419,7 +426,8 @@ document.addEventListener('input', (ev) => {
   save();
   if (view === 'close' && viewDay !== 'all') {
     const s = C.summary(st, viewDay === null ? st.day : viewDay), out = (k, t) => { $(`[data-out=${k}]`).textContent = t; };
-    out('draft', yen(C.denomTotal(st.saisenDraft))); out('expected', yen(s.expected));
+    for (const [k] of C.BOXES) out(`draft-${k}`, yen(C.denomTotal(st[`${k}Draft`])));
+    out('expected', yen(s.expected));
     out('till', s.counted ? yen(s.till) : '未入力'); out('diff', diffText(s));
   }
 });

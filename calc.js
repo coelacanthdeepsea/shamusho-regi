@@ -5,18 +5,29 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   const DAYS = ['大晦日夜〜元日', '1月2日', '1月3日'];
   const DENOMS = [10000, 5000, 2000, 1000, 500, 100, 50, 10, 5, 1];
+  // 会計を通さず、箱の中身を数えて記録するもの
+  const BOXES = [['saisen', 'お賽銭'], ['omikuji', 'おみくじ']];
   const DEFAULT_PRODUCTS = [
     ['御守り', 800], ['神宮大麻', 1100], ['神社大麻', 800],
     ['神宮・神社大麻セット', 1900], ['神社木札', 1300], ['神札', 800],
   ];
 
-  const newDay = () => ({ closedAt: null, float: 0, till: {}, saisen: [] });
+  const newDay = () => ({ closedAt: null, float: 0, till: {}, saisen: [], omikuji: [] });
   function newState() {
     return {
       v: 1, mode: 'practice', day: 0, nextId: 1, nextPid: DEFAULT_PRODUCTS.length + 1,
       products: DEFAULT_PRODUCTS.map(([name, price], i) => ({ id: i + 1, name, price })),
-      days: DAYS.map(newDay), sales: [], cart: {}, received: 0, saisenDraft: {},
+      days: DAYS.map(newDay), sales: [], cart: {}, received: 0, saisenDraft: {}, omikujiDraft: {},
     };
+  }
+
+  // おみくじ欄がなかった頃の記録に、空の欄を足す
+  function upgrade(st) {
+    for (const [k] of BOXES) {
+      st[`${k}Draft`] ??= {};
+      for (const d of st.days) d[k] ??= [];
+    }
+    return st;
   }
 
   const denomTotal = (c) => DENOMS.reduce((s, d) => s + d * (c[d] || 0), 0);
@@ -73,13 +84,16 @@
         rows.set(key, r);
       }
     }
-    let saisen = 0;
-    st.days.forEach((d, i) => {
-      if (inDay(i)) for (const e of d.saisen) if (!e.voidedAt) saisen += denomTotal(e.counts);
-    });
+    const box = {};
+    for (const [k] of BOXES) {
+      box[k] = 0;
+      st.days.forEach((d, i) => {
+        if (inDay(i)) for (const e of d[k]) if (!e.voidedAt) box[k] += denomTotal(e.counts);
+      });
+    }
     const out = {
       rows: [...rows.values()].sort((a, b) => order(a.pid) - order(b.pid) || a.price - b.price),
-      sales, count, voided, saisen, grand: sales + saisen,
+      sales, count, voided, ...box, grand: BOXES.reduce((n, [k]) => n + box[k], sales),
     };
     if (day !== null) {
       const d = st.days[day];
@@ -113,7 +127,7 @@
     return true;
   }
 
-  // 品目と釣銭準備金は残し、会計・賽銭・現金の記録だけ消す
+  // 品目と釣銭準備金は残し、会計・賽銭・おみくじ・現金の記録だけ消す
   function clearRecords(st, mode) {
     const n = newState();
     n.mode = mode;
@@ -142,9 +156,9 @@
       for (const s of st.sales) if (s.day === i) for (const l of s.items) {
         rows.push([name, '売上', s.id, fmtTime(s.at), s.voidedAt ? '取消' : '', l.name, l.price, l.qty, s.voidedAt ? 0 : l.price * l.qty]);
       }
-      st.days[i].saisen.forEach((e, n) => {
+      for (const [k, label] of BOXES) st.days[i][k].forEach((e, n) => {
         for (const d of DENOMS) if (e.counts[d]) {
-          rows.push([name, 'お賽銭', n + 1, fmtTime(e.at), e.voidedAt ? '取消' : '', denomName(d), d, e.counts[d], e.voidedAt ? 0 : d * e.counts[d]]);
+          rows.push([name, label, n + 1, fmtTime(e.at), e.voidedAt ? '取消' : '', denomName(d), d, e.counts[d], e.voidedAt ? 0 : d * e.counts[d]]);
         }
       });
     });
@@ -157,7 +171,7 @@
       const name = day === null ? '3日間合計' : DAYS[day];
       const s = summary(st, day);
       for (const r of s.rows) rows.push([name, r.name, r.price, r.qty, r.amount]);
-      rows.push([name, '売上計', '', '', s.sales], [name, 'お賽銭計', '', '', s.saisen], [name, '総計', '', '', s.grand]);
+      rows.push([name, '売上計', '', '', s.sales], ...BOXES.map(([k, label]) => [name, `${label}計`, '', '', s[k]]), [name, '総計', '', '', s.grand]);
       if (day !== null) {
         rows.push([name, '釣銭準備金', '', '', s.float], [name, '手元の現金', '', '', s.counted ? s.till : '未入力'],
           [name, '現金の差額', '', '', s.counted ? s.diff : '未入力']);
@@ -166,6 +180,6 @@
     return toCsv(rows);
   }
 
-  return { DAYS, DENOMS, newState, denomTotal, denomName, cartLines, linesTotal, addToCart, checkout, setVoid,
+  return { DAYS, DENOMS, BOXES, newState, upgrade, denomTotal, denomName, cartLines, linesTotal, addToCart, checkout, setVoid,
     summary, expectedDay, closeDay, reopenPrevDay, clearRecords, fmtTime, detailCsv, summaryCsv };
 });
